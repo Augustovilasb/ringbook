@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Meus Gastos</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#0e0f11" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gastos">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sóbrio, adulto, como um extrato de banco privado. IDEA: o anel fino de um relógio — o mês dividido em fatias.
+   PICTURE: total grande em peso fino dentro de um anel delicado. COLOUR and TYPE: grafite e branco quente, categorias em tons terrosos e apagados; Inter Tight.
+   LAYOUT: uma coluna; cabeçalho discreto, total, anel, categorias em linhas finas, extrato, botão redondo flutuante. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f6f4,#0e0f11);--sf:light-dark(#ffffff,#17181b);--ln:light-dark(#e6e5e1,#25262a);--ink:light-dark(#141416,#f2f1ee);--mut:light-dark(#7d7c78,#8b8b90);--trk:light-dark(#ecebe7,#1f2023);--inv:light-dark(#f6f6f4,#0e0f11)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Inter Tight",-apple-system,system-ui,sans-serif;font-feature-settings:"tnum";overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-font-smoothing:antialiased}
+.wrap{max-width:540px;margin:0 auto;padding:14px 22px 120px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;background:none;padding:0 4px}
+button:focus-visible,input:focus-visible,label:focus-within{outline:1.5px solid var(--ink);outline-offset:3px;border-radius:8px}
+input{font-size:16px;min-height:48px;border:0;border-bottom:1px solid var(--ln);background:none;padding:0;width:100%;border-radius:0}
+input:focus{outline:none;border-bottom-color:var(--ink)}
+h2{font-size:13px;font-weight:500;color:var(--mut);margin:40px 0 6px;letter-spacing:.01em}
+.mut{color:var(--mut);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between}
+.per{display:flex;align-items:center;gap:2px}
+.per button{min-width:36px;font-size:20px;color:var(--mut);font-weight:300}
+.per .m{font-weight:500;font-size:15px;white-space:nowrap;padding:0 4px;text-transform:capitalize}
+.per .lk{font-size:14px;color:var(--mut);font-weight:500;min-width:0;padding:0 6px}
+.per .lk.on{color:var(--ink)}
+.fig{position:relative;height:min(78vw,330px);margin:18px 0 4px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.ctr{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;gap:2px}
+.ctr b{font-size:clamp(38px,11vw,50px);font-weight:300;line-height:1;letter-spacing:-.03em;white-space:nowrap}
+.ctr .mut{font-size:13px}
+.qa{display:flex;justify-content:center;gap:10px;margin-top:10px}
+.pill{min-height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--ln);font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:8px;background:var(--sf)}
+.pill svg{width:16px;height:16px}
+#st{text-align:center;margin:12px 0 0;font-size:12px}
+.fab{position:fixed;right:max(22px,calc(50vw - 248px));bottom:calc(24px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;background:var(--ink);color:var(--inv);font-size:30px;font-weight:300;line-height:1;box-shadow:0 8px 24px rgba(0,0,0,.28);z-index:4;display:grid;place-items:center;padding:0}
+</style>
+<div class="top">
+  <div class="per">
+    <button id="prev" aria-label="Mês anterior">‹</button>
+    <span class="m" id="mlabel">—</span>
+    <button id="next" aria-label="Próximo mês">›</button>
+  </div>
+  <div class="per"><button class="lk" id="all">Tudo</button><button class="lk" id="mgr">Categorias</button></div>
+</div>
+<div class="fig" id="fig"><svg id="donut" role="img" aria-label="Gráfico de gastos por categoria"></svg>
+  <div class="ctr"><span class="mut" id="ctrl">Total</span><b id="total">€0,00</b><span class="mut" id="cnt"></span></div></div>
+<div class="qa"><button class="pill" id="fromPay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg>Colar do Apple Pay</button></div>
+<p class="mut" id="st"></p>
+<button class="fab" id="openAdd" aria-label="Lançar gasto">+</button>
+
+<style>
+.rows{display:grid}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:12px 0 10px;text-align:left;width:100%;min-height:auto;transition:opacity .2s}
+.rows.f .row:not(.sel){opacity:.35}
+.row .n{font-weight:500;display:flex;align-items:center;gap:10px;overflow:hidden;white-space:nowrap}
+.row .n em{font-style:normal;color:var(--mut);font-weight:400;font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+.row .v{font-weight:500;text-align:right;white-space:nowrap}
+.bar{grid-column:1/-1;height:2px;border-radius:1px;background:var(--trk);overflow:hidden}
+.bar i{display:block;height:100%}
+.empty{padding:28px 0;text-align:center;line-height:1.6}
+</style>
+<h2>Categorias</h2>
+<div class="rows" id="cats"></div>
+
+<style>
+.ex{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px 12px;padding:13px 0;border-bottom:1px solid var(--ln)}
+.ex .t{overflow:hidden}.ex .t span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ex .t .s{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px}
+.ex .a{font-weight:500;white-space:nowrap;text-align:right}
+.ex button{min-height:40px;min-width:32px;color:var(--mut);font-size:18px;font-weight:300}
+.dh{font-size:12px;color:var(--mut);margin:18px 0 0;font-weight:500}
+.bk{display:flex;gap:10px;margin-top:8px}.bk>*{flex:1}
+.bk button,.bk label{display:grid;place-items:center;min-height:46px;border-radius:12px;border:1px solid var(--ln);font-size:14px;font-weight:500;cursor:pointer;background:var(--sf)}
+</style>
+<h2 id="exh">Extrato</h2>
+<div id="exps"></div>
+<h2>Backup</h2>
+<p class="mut" style="margin:0">Os dados ficam só neste iPhone. Exporte de vez em quando.</p>
+<div class="bk"><button id="exp">Exportar</button><label>Importar<input id="imp" type="file" accept="application/json,.json" hidden></label></div>
+</div>
+
+<style>
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:5;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.sheet.open{display:flex;animation:fd .2s ease}
+.sheet.open .pan{animation:up .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes fd{from{opacity:0}}@keyframes up{from{transform:translateY(40px)}}
+.pan{background:var(--sf);border-radius:22px 22px 0 0;width:100%;max-width:540px;max-height:92vh;overflow:auto;padding:10px 22px calc(22px + env(safe-area-inset-bottom))}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--ln);margin:0 auto 14px}
+.pan h3{margin:0;font-size:15px;font-weight:500;text-align:center;color:var(--mut)}
+.lab{display:block;font-size:12px;color:var(--mut);margin:20px 0 4px;font-weight:500}
+.amt{font-size:52px!important;font-weight:300;min-height:80px;text-align:center;letter-spacing:-.03em;border:0!important}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chip{display:flex;align-items:center;gap:8px;border-radius:20px;border:1px solid var(--ln);min-height:38px;padding:0 14px;font-size:14px}
+.chip.on{background:var(--ink);color:var(--inv);border-color:var(--ink)}
+.sw{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.sw button{width:30px;min-width:30px;min-height:30px;height:30px;border-radius:50%;padding:0;box-shadow:0 0 0 2px var(--sf)}
+.sw button.on{box-shadow:0 0 0 2px var(--sf),0 0 0 3.5px var(--ink)}
+.act{display:flex;gap:10px;margin-top:24px}.act button{flex:1;min-height:52px;border-radius:14px;font-weight:500}
+.ghost{border:1px solid var(--ln)!important}
+.ok{background:var(--ink)!important;color:var(--inv)}
+.err{color:#c4553d;font-size:13px;min-height:1.4em;margin:10px 0 0;text-align:center}
+.mg{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
+.mg button{color:#c4553d;font-size:14px}
+.toast{position:fixed;left:50%;bottom:calc(98px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--inv);border-radius:14px;padding:4px 4px 4px 16px;display:none;gap:8px;align-items:center;z-index:9;font-size:14px;white-space:nowrap}
+.toast.show{display:flex}.toast button{font-weight:600;padding:0 12px}
+</style>
+<div class="sheet" id="addS" role="dialog" aria-modal="true" aria-labelledby="addT"><form class="pan" id="addF">
+  <div class="grab"></div>
+  <h3 id="addT">Novo gasto</h3>
+  <input id="fA" class="amt" inputmode="decimal" placeholder="€0,00" autocomplete="off" aria-label="Valor em euros">
+  <span class="lab">Categoria</span>
+  <div class="chips" id="fC"></div>
+  <div id="newC" hidden>
+    <label class="lab" for="fN">Nome da nova categoria</label>
+    <input id="fN" placeholder="Ex.: Café" maxlength="30" autocomplete="off">
+    <div class="sw" id="fS"></div>
+  </div>
+  <label class="lab" for="fD">Descrição</label>
+  <input id="fD" placeholder="Opcional" maxlength="60" autocomplete="off">
+  <label class="lab" for="fT">Data</label>
+  <input id="fT" type="date">
+  <p class="err" id="fE"></p>
+  <div class="act"><button type="button" class="ghost" data-close>Cancelar</button><button class="ok" type="submit">Salvar</button></div>
+</form></div>
+
+<div class="sheet" id="mgS" role="dialog" aria-modal="true" aria-labelledby="mgT"><div class="pan">
+  <div class="grab"></div>
+  <h3 id="mgT">Categorias</h3>
+  <p class="mut" style="text-align:center">Toque no nome pra renomear. Gastos de uma categoria apagada vão pra “Sem categoria”.</p>
+  <div id="mgL"></div>
+  <div class="act"><button type="button" class="ghost" data-close>Fechar</button></div>
+</div></div>
+
+<div class="toast" id="toast"><span id="tmsg"></span><button id="tundo">Desfazer</button></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'EUR'});
+const money=c=>fmt.format(c/100);
+const COLORS=['#7c9a92','#c08a6b','#8a93b8','#c2a878','#a77f95','#6f8fa6','#9aa77c','#b07a7a','#8c8379','#5f7d78'];
+const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+let cats=[],exps=[],sel=null,all=false;
+const now=new Date();let ym=[now.getFullYear(),now.getMonth()];
+
+/* ---------- armazenamento local (fica no iPhone) ---------- */
+const LK='gastos-v1';
+const saveLocal=()=>{try{localStorage.setItem(LK,JSON.stringify({cats,exps}))}catch(e){status('Não consegui salvar. Memória cheia?')}};
+const loadLocal=()=>{try{const o=JSON.parse(localStorage.getItem(LK)||'null');if(o){cats=o.cats||[];exps=o.exps||[]}}catch(e){}};
+function put(){saveLocal()}
+function del(){saveLocal()}
+function status(t){$('st').textContent=t}
+
+/* ---------- cálculo ---------- */
+const inPeriod=e=>all||e.date.slice(0,7)===ym[0]+'-'+pad(ym[1]+1);
+const catOf=id=>cats.find(c=>c.id===id)||{id:'_',name:'Sem categoria',color:'#9a9a9a'};
+function groups(list){
+  const m=new Map();
+  for(const e of list){const c=catOf(e.cat);const g=m.get(c.id)||{c,sum:0,n:0};g.sum+=e.amount;g.n++;m.set(c.id,g)}
+  for(const c of cats)if(!m.has(c.id))m.set(c.id,{c,sum:0,n:0});
+  return [...m.values()].sort((a,b)=>b.sum-a.sum||a.c.name.localeCompare(b.c.name));
+}
+
+/* ---------- desenho ---------- */
+let G=[];
+function drawDonut(){
+  const s=$('donut'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const r=Math.min(W,H)/2-10,cx=W/2,cy=H/2,sw=Math.max(7,r*.06),L=2*Math.PI*r;
+  const tot=G.reduce((a,g)=>a+g.sum,0);
+  let off=0,out=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" style="stroke:var(--trk)" stroke-width="${sw}"/>`;
+  if(tot>0)for(const g of G){if(!g.sum)continue;
+    const len=g.sum/tot*L,gap=G.filter(x=>x.sum).length>1?5:0;
+    const dim=sel&&sel!==g.c.id?' opacity=".2"':'';
+    out+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${esc(g.c.color)}" stroke-width="${sw}" stroke-dasharray="${Math.max(len-gap,1)} ${L}" stroke-dashoffset="${-off}" transform="rotate(-90 ${cx} ${cy})"${dim}><title>${esc(g.c.name)}: ${money(g.sum)}</title></circle>`;
+    off+=len}
+  s.innerHTML=out;
+}
+const ro=new ResizeObserver(drawDonut);ro.observe($('donut'));
+
+function render(){
+  $('mlabel').textContent=all?'Todo o período':MESES[ym[1]]+' '+ym[0];
+  $('all').classList.toggle('on',all);
+  const list=exps.filter(inPeriod);
+  G=groups(list);
+  const tot=list.reduce((a,e)=>a+e.amount,0);
+  const shown=sel?list.filter(e=>(catOf(e.cat).id)===sel):list;
+  const selC=sel?catOf(sel):null;
+  $('ctrl').textContent=selC?selC.name:'Total';
+  $('total').textContent=money(selC?shown.reduce((a,e)=>a+e.amount,0):tot);
+  $('cnt').textContent=selC&&tot?Math.round(shown.reduce((a,e)=>a+e.amount,0)/tot*100)+'% do total':list.length+(list.length===1?' gasto':' gastos');
+  drawDonut();
+  const max=Math.max(1,...G.map(g=>g.sum));
+  $('cats').classList.toggle('f',!!sel);
+  $('cats').innerHTML=G.length?G.map(g=>`<button class="row${sel===g.c.id?' sel':''}" data-cat="${esc(g.c.id)}">
+    <span class="n"><span class="dot" style="background:${esc(g.c.color)}"></span>${esc(g.c.name)}<em>${tot?Math.round(g.sum/tot*100)+'%':''}</em></span>
+    <span class="v">${money(g.sum)}</span>
+    <span class="bar"><i style="width:${g.sum/max*100}%;background:${esc(g.c.color)}"></i></span></button>`).join('')
+    :`<div class="empty mut">Nenhuma categoria ainda.<br>Toque em <b>+</b> e crie a primeira, como “Café”.</div>`;
+  $('exh').textContent=selC?'Extrato · '+selC.name:'Extrato';
+  const sorted=[...shown].sort((a,b)=>b.date.localeCompare(a.date)||b.created-a.created);
+  const t0=today(),y0=(()=>{const d=new Date();d.setDate(d.getDate()-1);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())})();
+  const dayLabel=k=>k===t0?'Hoje':k===y0?'Ontem':(()=>{const[y,m,d]=k.split('-').map(Number);return d+' de '+MESES[m-1]+(y!==new Date().getFullYear()?' de '+y:'')})();
+  let html='',cur='';
+  for(const e of sorted){const c=catOf(e.cat);
+    if(e.date!==cur){cur=e.date;html+=`<p class="dh">${esc(dayLabel(cur))}</p>`}
+    html+=`<div class="ex"><span class="t"><span>${esc(e.note||c.name)}</span><span class="s"><span class="dot" style="background:${esc(c.color)}"></span>${esc(c.name)}</span></span><span class="a">${money(e.amount)}</span><button data-del="${esc(e.id)}" aria-label="Apagar gasto">×</button></div>`}
+  $('exps').innerHTML=html||`<p class="mut">Nada lançado ${all?'ainda':'neste mês'}.</p>`;
+}
+
+/* ---------- eventos ---------- */
+$('prev').onclick=()=>{all=false;ym=ym[1]?[ym[0],ym[1]-1]:[ym[0]-1,11];render()};
+$('next').onclick=()=>{all=false;ym=ym[1]<11?[ym[0],ym[1]+1]:[ym[0]+1,0];render()};
+$('all').onclick=()=>{all=!all;render()};
+$('cats').onclick=e=>{const b=e.target.closest('[data-cat]');if(!b)return;sel=sel===b.dataset.cat?null:b.dataset.cat;render()};
+
+let lastDel=null,tT=0;
+function toast(msg,undo){$('tmsg').textContent=msg;lastDel=undo;$('tundo').hidden=!undo;$('toast').classList.add('show');clearTimeout(tT);tT=setTimeout(()=>$('toast').classList.remove('show'),5000)}
+$('tundo').onclick=()=>{if(lastDel)lastDel();lastDel=null;$('toast').classList.remove('show')};
+$('exps').onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;
+  const x=exps.find(v=>v.id===b.dataset.del);if(!x)return;
+  exps=exps.filter(v=>v!==x);render();del('exps',x.id);
+  toast('Gasto apagado',()=>{exps.push(x);render();put('exps',x)})};
+
+function openS(id){$(id).classList.add('open')}
+document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s||e.target.closest('[data-close]'))s.classList.remove('open')}));
+
+let fCat=null,fColor=COLORS[0];
+function paintChips(){
+  $('fC').innerHTML=cats.map(c=>`<button type="button" class="chip${fCat===c.id?' on':''}" data-c="${esc(c.id)}"><span class="dot" style="background:${esc(c.color)}"></span>${esc(c.name)}</button>`).join('')
+    +`<button type="button" class="chip${fCat==='new'?' on':''}" data-c="new">+ Nova categoria</button>`;
+  $('newC').hidden=fCat!=='new';
+  const used=new Set(cats.map(c=>c.color));
+  $('fS').innerHTML=COLORS.map(c=>`<button type="button" class="${c===fColor?'on':''}" data-col="${c}" style="background:${c}" aria-label="Cor ${c}"></button>`).join('');
+}
+$('fC').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;fCat=b.dataset.c;paintChips();if(fCat==='new')$('fN').focus()};
+$('fS').onclick=e=>{const b=e.target.closest('[data-col]');if(!b)return;fColor=b.dataset.col;paintChips()};
+$('openAdd').onclick=()=>{
+  $('addF').reset();$('fE').textContent='';$('fT').value=today();
+  fCat=sel&&sel!=='_'?sel:(cats.length?null:'new');
+  const used=new Set(cats.map(c=>c.color));fColor=COLORS.find(c=>!used.has(c))||COLORS[cats.length%COLORS.length];
+  paintChips();openS('addS');setTimeout(()=>$('fA').focus(),50)};
+/* valor vindo do Apple Pay: "€3.50", "3,50 €", "1.234,56" */
+function parseAmt(t){
+  let s=String(t).replace(/[^\d.,]/g,'');if(!s)return NaN;
+  const i=Math.max(s.lastIndexOf(','),s.lastIndexOf('.'));
+  if(i>=0&&s.length-i-1<=2)s=s.slice(0,i).replace(/[.,]/g,'')+'.'+s.slice(i+1);else s=s.replace(/[.,]/g,'');
+  return parseFloat(s);
+}
+/* colar o que o Atalho copiou: linha 1 = valor, linha 2 = loja */
+function fillFrom(t){
+  const lines=String(t).split(/\r?\n/).map(s=>s.trim()).filter(Boolean);if(!lines.length)return false;
+  const ai=lines.findIndex(l=>/\d/.test(l)),v=parseAmt(lines[ai]??'');
+  if(v>0)$('fA').value=v.toFixed(2).replace('.',',');
+  const shop=lines.find((l,i)=>i!==ai);
+  if(shop&&!$('fD').value)$('fD').value=shop.slice(0,60);
+  if(shop){const prev=[...exps].sort((a,b)=>b.created-a.created).find(x=>x.note&&x.note.toLowerCase()===shop.toLowerCase()&&cats.some(c=>c.id===x.cat));
+    if(prev){fCat=prev.cat;paintChips()}}
+  return v>0;
+}
+$('fA').addEventListener('paste',e=>{
+  const t=(e.clipboardData||window.clipboardData)?.getData('text')||'';
+  if(fillFrom(t))e.preventDefault();
+});
+$('fromPay').onclick=async()=>{
+  let t='';
+  try{t=await navigator.clipboard.readText()}catch(e){}
+  $('openAdd').click();
+  if(!fillFrom(t))$('fE').textContent='Não achei um valor copiado. Toque no campo e cole.';
+};
+$('addF').addEventListener('submit',e=>{e.preventDefault();
+  const v=parseAmt($('fA').value);
+  if(!(v>0))return $('fE').textContent='Coloque um valor maior que zero.';
+  if(!fCat)return $('fE').textContent='Escolha uma categoria.';
+  let cid=fCat;
+  if(fCat==='new'){const name=$('fN').value.trim();
+    if(!name)return $('fE').textContent='Dê um nome à categoria.';
+    const ex=cats.find(c=>c.name.toLowerCase()===name.toLowerCase());
+    if(ex)cid=ex.id;else{const c={id:uid(),name,color:fColor,created:Date.now()};cats.push(c);put('cats',c);cid=c.id}}
+  const x={id:uid(),amount:Math.round(v*100),cat:cid,note:$('fD').value.trim(),date:$('fT').value||today(),created:Date.now()};
+  exps.push(x);put('exps',x);
+  const [y,m]=x.date.split('-').map(Number);if(!all){ym=[y,m-1]}
+  $('addS').classList.remove('open');render()});
+
+function paintMgr(){
+  $('mgL').innerHTML=cats.length?cats.map(c=>`<div class="mg"><span class="dot" style="background:${esc(c.color)}"></span><input data-ren="${esc(c.id)}" value="${esc(c.name)}" maxlength="30" aria-label="Nome da categoria"><button data-rm="${esc(c.id)}" aria-label="Apagar categoria">Apagar</button></div>`).join('')
+    :'<p class="mut">Nenhuma categoria criada.</p>';
+}
+$('mgr').onclick=()=>{paintMgr();openS('mgS')};
+$('mgL').addEventListener('change',e=>{const i=e.target.closest('[data-ren]');if(!i)return;
+  const c=cats.find(v=>v.id===i.dataset.ren),n=i.value.trim();if(!c||!n||n===c.name)return;
+  c.name=n;put('cats',c);render()});
+$('mgL').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;
+  const c=cats.find(v=>v.id===b.dataset.rm);if(!c)return;
+  cats=cats.filter(v=>v!==c);if(sel===c.id)sel=null;del('cats',c.id);paintMgr();render();
+  toast('“'+c.name+'” apagada',()=>{cats.push(c);put('cats',c);paintMgr();render()})});
+
+/* ---------- inicialização ---------- */
+/* ---------- backup ---------- */
+$('exp').onclick=async()=>{
+  const name='gastos-'+today()+'.json',blob=new Blob([JSON.stringify({cats,exps},null,1)],{type:'application/json'});
+  const file=new File([blob],name,{type:'application/json'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return}}catch(e){if(e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
+$('imp').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const o=JSON.parse(await f.text());if(!Array.isArray(o.cats)||!Array.isArray(o.exps))throw 0;
+    const ids=new Set(exps.map(x=>x.id)),cids=new Set(cats.map(c=>c.id));
+    cats=cats.concat(o.cats.filter(c=>c&&c.id&&!cids.has(c.id)));
+    exps=exps.concat(o.exps.filter(x=>x&&x.id&&!ids.has(x.id)&&x.amount>0&&/^\d{4}-\d\d-\d\d$/.test(x.date)));
+    saveLocal();render();toast('Backup importado',null);
+  }catch(err){status('Esse arquivo não é um backup válido.')}
+};
+
+/* ---------- inicialização ---------- */
+loadLocal();render();
+const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+status(standalone?'':'Dica: Compartilhar → Adicionar à Tela de Início pra usar como app.');
+try{navigator.storage?.persist?.()}catch(e){}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
